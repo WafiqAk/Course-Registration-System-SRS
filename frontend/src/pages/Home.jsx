@@ -96,6 +96,7 @@ export default function Home() {
   return (
     <>
       <style>{`
+      
         /* =========================================================
            KEYFRAMES & ANIMATIONS
            ========================================================= */
@@ -708,7 +709,7 @@ export default function Home() {
                   <dl>
                     <div className="home-card-row">
                       <dt>Student</dt>
-                      <dd>A. Fathima</dd>
+                      <dd>A. Vijay</dd>
                     </div>
                     <div className="home-card-row">
                       <dt>Course</dt>
@@ -778,7 +779,7 @@ export default function Home() {
                 <span className="home-ticker-item">Tamil</span>
                 <span className="home-ticker-item">IELTS Prep</span>
                 <span className="home-ticker-item">French</span>
-                <span className="home-ticker-item">Quran &amp; Tajweed</span>
+                <span className="home-ticker-item">Japanese</span>
               </div>
             </div>
           </section>
@@ -825,7 +826,7 @@ export default function Home() {
                     </div>
                     <span className="home-pill-open">2 Open</span>
                   </div>
-                  <h3 className="home-course-name">Quran &amp; Tajweed</h3>
+                  <h3 className="home-course-name">Japanese</h3>
                   <div className="home-course-meta">
                     <div className="home-meta-row">
                       <dt>Duration</dt>
@@ -944,7 +945,7 @@ export default function Home() {
                 <div className="home-status-row">
                   <div className="home-status-num home-num-2">2</div>
                   <div>
-                    <div className="home-status-code">UNDER_REVIEW</div>
+                    <div className="home-status-code">UNDER REVIEW</div>
                     <div className="home-status-text">An administrator is checking your details.</div>
                   </div>
                 </div>
