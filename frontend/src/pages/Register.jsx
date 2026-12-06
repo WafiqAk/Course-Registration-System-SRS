@@ -112,57 +112,117 @@ export default function Register() {
     }
   };
 
-  const validateClientForm = () => {
-    const errors = {};
-    if (!formData.fullName.trim() || formData.fullName.trim().length < 3) {
-      errors.fullName = 'Full name must be at least 3 characters.';
-    }
+  const EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*\.[a-zA-Z]{2,}$/;
+  const PHONE_REGEX = /^(?:(?:\+|00)94|0)?7[0-9]{8}$/;
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!formData.email.trim() || !emailRegex.test(formData.email.trim())) {
-      errors.email = 'Valid email address is required.';
-    }
-
-    if (!formData.password || formData.password.length < 8) {
-      errors.password = 'Password must be at least 8 characters long.';
-    }
-
-    const phoneRegex = /^(?:(?:\+|00)94|0)?7[0-9]{8}$/;
-    if (!formData.phone.trim() || !phoneRegex.test(formData.phone.replace(/[\s-]/g, ''))) {
-      errors.phone = 'Valid Sri Lankan mobile number required (e.g. 0771234567).';
-    }
-
-    if (!formData.batchId) {
-      errors.batchId = 'Please select an open batch.';
-    }
-
-    if (formData.dob) {
-      const selected = new Date(formData.dob);
-      const today = new Date();
-      if (selected > today) {
-        errors.dob = 'Date of birth cannot be in the future.';
+  const validateField = (field, value, currentForm = formData) => {
+    switch (field) {
+      case 'fullName': {
+        const trimmed = (value || '').trim();
+        if (!trimmed || trimmed.length < 3) return 'Full name must be at least 3 characters.';
+        if (trimmed.length > 150) return 'Full name must not exceed 150 characters.';
+        if (!/[a-zA-Z]/.test(trimmed)) return 'Full name must contain letters.';
+        return null;
       }
+      case 'address': {
+        const trimmed = (value || '').trim();
+        if (trimmed.length > 0 && trimmed.length < 2) return 'Home town / city must be at least 2 characters.';
+        if (trimmed.length > 255) return 'Home town / city must not exceed 255 characters.';
+        return null;
+      }
+      case 'phone': {
+        const cleaned = (value || '').replace(/[\s-]/g, '');
+        if (!cleaned || !PHONE_REGEX.test(cleaned)) {
+          return 'Valid Sri Lankan mobile number required (e.g. 0771234567 or +94771234567).';
+        }
+        return null;
+      }
+      case 'whatsapp': {
+        const cleaned = (value || '').replace(/[\s-]/g, '');
+        if (cleaned.length > 0 && !PHONE_REGEX.test(cleaned)) {
+          return 'WhatsApp number must be a valid Sri Lankan mobile number (e.g. 0771234567).';
+        }
+        return null;
+      }
+      case 'dob': {
+        if (!value) return null;
+        const selected = new Date(value);
+        const today = new Date();
+        const minAgeDate = new Date(today.getFullYear() - 5, today.getMonth(), today.getDate());
+        const maxAgeDate = new Date(today.getFullYear() - 120, today.getMonth(), today.getDate());
+        if (isNaN(selected.getTime())) return 'Invalid date of birth format.';
+        if (selected > today) return 'Date of birth cannot be in the future.';
+        if (selected > minAgeDate || selected < maxAgeDate) {
+          return 'Please enter a valid date of birth (age between 5 and 120 years).';
+        }
+        return null;
+      }
+      case 'email': {
+        const trimmed = (value || '').trim();
+        if (!trimmed || !EMAIL_REGEX.test(trimmed) || trimmed.includes('..')) {
+          return 'Please enter a valid email address (e.g. student@example.com).';
+        }
+        if (trimmed.length > 255) return 'Email address must not exceed 255 characters.';
+        return null;
+      }
+      case 'password': {
+        if (!value || value.length < 8) return 'Password must be at least 8 characters long.';
+        if (value.length > 128) return 'Password must not exceed 128 characters.';
+        return null;
+      }
+      case 'batchId':
+        return !value ? 'Please select an open batch.' : null;
+      case 'photo':
+        return !value ? 'Please upload a passport-size or clear photo of the student.' : null;
+      case 'agreementAccepted':
+        return !value ? 'You must read and agree to the Student Course Agreement & Declaration.' : null;
+      case 'discoverySources':
+        return !value || value.length === 0 ? 'Please select at least one option for how you found us.' : null;
+      case 'discoveryOther':
+        if (currentForm.discoverySources?.includes('Other (please specify)')) {
+          const trimmed = (value || '').trim();
+          if (!trimmed) return 'Please specify how you found us.';
+          if (trimmed.length > 255) return 'Specification must not exceed 255 characters.';
+        }
+        return null;
+      default:
+        return null;
     }
+  };
 
-    if (!formData.photo) {
-      errors.photo = 'Please upload a passport-size or clear photo of the student.';
-    }
+  const handleFieldBlur = (field) => {
+    const err = validateField(field, formData[field]);
+    setClientErrors((prev) => ({ ...prev, [field]: err }));
+  };
 
-    if (!formData.agreementAccepted) {
-      errors.agreementAccepted = 'You must read and agree to the Student Course Agreement & Declaration.';
-    }
-
-    if (!formData.discoverySources || formData.discoverySources.length === 0) {
-      errors.discoverySources = 'Please select at least one option for how you found us.';
-    } else if (
-      formData.discoverySources.includes('Other (please specify)') &&
-      !formData.discoveryOther.trim()
-    ) {
-      errors.discoveryOther = 'Please specify how you found us.';
+  const validateClientForm = () => {
+    const fields = [
+      'fullName',
+      'address',
+      'phone',
+      'whatsapp',
+      'dob',
+      'email',
+      'password',
+      'batchId',
+      'photo',
+      'agreementAccepted',
+      'discoverySources',
+      'discoveryOther',
+    ];
+    const errors = {};
+    for (const field of fields) {
+      const err = validateField(field, formData[field]);
+      if (err) errors[field] = err;
     }
 
     setClientErrors(errors);
-    return Object.keys(errors).length === 0;
+    if (Object.keys(errors).length > 0) {
+      setServerError('Please review and fix the highlighted fields below.');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return false;
+    }
+    return true;
   };
 
   const handlePhotoChange = async (e) => {
@@ -477,6 +537,7 @@ export default function Register() {
           /* Day 12 Registration Form */
           <form
             onSubmit={handleSubmit}
+            noValidate
             className="max-w-3xl mx-auto bg-white border-[3px] border-[#182B5E] shadow-[8px_8px_0px_0px_#182B5E] p-6 sm:p-10 space-y-8"
           >
             {serverError && (
@@ -558,13 +619,21 @@ export default function Register() {
                     setFormData({ ...formData, fullName: e.target.value });
                     if (clientErrors.fullName) setClientErrors({ ...clientErrors, fullName: null });
                   }}
+                  onBlur={() => handleFieldBlur('fullName')}
                   iconLeading={<User size={16} />}
                 />
                 <Input
                   label="Home Town / City"
                   placeholder="e.g. Kalmunai, Sri Lanka"
                   value={formData.address}
-                  onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                  error={clientErrors.address || clientErrors.home_address}
+                  onChange={(e) => {
+                    setFormData({ ...formData, address: e.target.value });
+                    if (clientErrors.address || clientErrors.home_address) {
+                      setClientErrors({ ...clientErrors, address: null, home_address: null });
+                    }
+                  }}
+                  onBlur={() => handleFieldBlur('address')}
                   iconLeading={<MapPin size={16} />}
                 />
                 <Input
@@ -572,18 +641,28 @@ export default function Register() {
                   required
                   placeholder="0771234567"
                   value={formData.phone}
-                  error={clientErrors.phone}
+                  error={clientErrors.phone || clientErrors.phone_number}
                   onChange={(e) => {
                     setFormData({ ...formData, phone: e.target.value });
-                    if (clientErrors.phone) setClientErrors({ ...clientErrors, phone: null });
+                    if (clientErrors.phone || clientErrors.phone_number) {
+                      setClientErrors({ ...clientErrors, phone: null, phone_number: null });
+                    }
                   }}
+                  onBlur={() => handleFieldBlur('phone')}
                   iconLeading={<Phone size={16} />}
                 />
                 <Input
                   label="WhatsApp Number (Optional)"
                   placeholder="0771234567"
                   value={formData.whatsapp}
-                  onChange={(e) => setFormData({ ...formData, whatsapp: e.target.value })}
+                  error={clientErrors.whatsapp || clientErrors.whatsapp_number}
+                  onChange={(e) => {
+                    setFormData({ ...formData, whatsapp: e.target.value });
+                    if (clientErrors.whatsapp || clientErrors.whatsapp_number) {
+                      setClientErrors({ ...clientErrors, whatsapp: null, whatsapp_number: null });
+                    }
+                  }}
+                  onBlur={() => handleFieldBlur('whatsapp')}
                   iconLeading={<Phone size={16} />}
                 />
                 <Input
@@ -598,6 +677,7 @@ export default function Register() {
                       setClientErrors({ ...clientErrors, dob: null, date_of_birth: null });
                     }
                   }}
+                  onBlur={() => handleFieldBlur('dob')}
                   iconLeading={<Calendar size={16} />}
                 />
                 <Select
@@ -697,6 +777,7 @@ export default function Register() {
                     setFormData({ ...formData, email: e.target.value });
                     if (clientErrors.email) setClientErrors({ ...clientErrors, email: null });
                   }}
+                  onBlur={() => handleFieldBlur('email')}
                   iconLeading={<Mail size={16} />}
                 />
                 <Input
@@ -710,6 +791,7 @@ export default function Register() {
                     setFormData({ ...formData, password: e.target.value });
                     if (clientErrors.password) setClientErrors({ ...clientErrors, password: null });
                   }}
+                  onBlur={() => handleFieldBlur('password')}
                   iconLeading={<Lock size={16} />}
                 />
               </div>
