@@ -48,6 +48,35 @@ function validateRegistrationApply(data = {}) {
     errors.gender = 'Gender must be male, female, or other.';
   }
 
+  // Student photo (optional in API for backward compatibility, validated if provided)
+  if (data.photo !== undefined && data.photo !== null && data.photo !== '') {
+    if (
+      typeof data.photo !== 'string' ||
+      !/^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=\s]+$/i.test(data.photo)
+    ) {
+      errors.photo = 'Student photo must be a valid JPG, PNG, or WEBP image.';
+    }
+  }
+
+  // Student Course Agreement checkbox
+  if (data.agreement_accepted !== undefined && data.agreement_accepted !== true) {
+    errors.agreement_accepted = 'You must read and accept the Student Course Agreement & Declaration.';
+  }
+
+  // How did you find us?
+  if (data.discovery_sources !== undefined && data.discovery_sources !== null) {
+    if (!Array.isArray(data.discovery_sources)) {
+      errors.discovery_sources = 'Invalid selection for How did you find us.';
+    } else if (
+      data.discovery_sources.includes('Other (please specify)') &&
+      data.discovery_other !== undefined &&
+      typeof data.discovery_other === 'string' &&
+      data.discovery_other.trim().length > 255
+    ) {
+      errors.discovery_other = 'Other source specification must not exceed 255 characters.';
+    }
+  }
+
   return { errors };
 }
 

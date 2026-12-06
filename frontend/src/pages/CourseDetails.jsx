@@ -97,10 +97,10 @@ export default function CourseDetails() {
   }
 
   const learningOutcomes = [
-    'Complete syllabus designed for academic rigor and career employment.',
-    'Interactive oral speaking and written assignments with expert lecturers.',
-    'Periodic assessment tests simulating real-world exams and tests.',
-    'Official Language Learning Campus Certificate awarded upon graduation.',
+    'Improve your abilities through interactive learning activities',
+    'Build a strong foundation for future learning and career opportunities.',
+    'Receive guidance and support from experienced instructors.',
+    'Become better prepared to achieve your personal and professional goals.',
   ];
 
   return (
@@ -156,7 +156,7 @@ export default function CourseDetails() {
                     <span>Delivery</span>
                   </span>
                   <span className="text-base font-black text-[#182B5E] block">
-                    Campus Labs
+                    Campus Lab / Online
                   </span>
                 </div>
 
@@ -251,7 +251,7 @@ export default function CourseDetails() {
             <div className="border-2 border-[#182B5E] bg-[#F7F9FC] p-4 text-xs font-semibold text-[#182B5E] space-y-1">
               <span className="font-black block uppercase text-[#D9381E]">Need Assistance?</span>
               <p className="text-[#5A6B8C]">
-                Call admissions at <strong className="text-[#182B5E]">+94 67 222 9800</strong> or email <a href="mailto:info@llc.edu.lk" className="underline text-[#182B5E]">info@llc.edu.lk</a>.
+                Call admissions at <strong className="text-[#182B5E]">+94 756206756</strong> or email <a href="mailto:info@llc.edu.lk" className="underline text-[#182B5E]">languagelearningcampus.llc@gmail.com</a>.
               </p>
             </div>
           </div>

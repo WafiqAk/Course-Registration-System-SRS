@@ -40,9 +40,11 @@ export default function AdminLayout() {
       {/* Mobile Header */}
       <div className="md:hidden flex items-center justify-between p-4 bg-white border-b-[3px] border-[#182B5E] shadow-[0_4px_0_0_#182B5E]">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-[#182B5E] text-white flex items-center justify-center font-black text-sm border-2 border-[#182B5E]">
-            LLC
-          </div>
+          <img
+            src="/llc-logo.png"
+            alt="Language Learning Campus Logo"
+            className="w-8 h-8 object-contain bg-white border-2 border-[#182B5E]"
+          />
           <span className="font-black text-[#182B5E] text-sm uppercase tracking-wider">
             Admin Console
           </span>
@@ -65,12 +67,14 @@ export default function AdminLayout() {
           {/* Logo & Badge */}
           <div className="pb-6 border-b-2 border-[#182B5E]">
             <Link to="/" className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-[#182B5E] text-white flex items-center justify-center font-black text-lg border-2 border-[#182B5E] shadow-[3px_3px_0px_0px_#182B5E]">
-                LLC
-              </div>
+              <img
+                src="/llc-logo.png"
+                alt="Language Learning Campus Logo"
+                className="w-10 h-10 object-contain bg-white border-2 border-[#182B5E] shadow-[3px_3px_0px_0px_#182B5E] shrink-0"
+              />
               <div>
-                <span className="font-black text-[#182B5E] text-base leading-none block">
-                  Language Campus
+                <span className="font-black text-[#182B5E] text-sm leading-tight block">
+                  Language Learning Campus
                 </span>
                 <span className="text-[10px] font-black uppercase tracking-widest text-[#D9381E]">
                   Admissions Portal

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Button, Input, Select, StatusBadge, Spinner, Modal } from '../../components/ui';
 import adminApi from '../../features/admin-dashboard/api/adminApi';
 import courseApi from '../../features/courses/api/courseApi';
+import { getAssetUrl } from '../../core/api/apiClient';
 import {
   Users,
   Search,
@@ -15,6 +16,7 @@ import {
   Clock,
   RotateCcw,
   ShieldCheck,
+  Trash2,
 } from 'lucide-react';
 
 export default function AdminRegistrations() {
@@ -43,6 +45,9 @@ export default function AdminRegistrations() {
   const [newStatus, setNewStatus] = useState('PENDING');
   const [statusNote, setStatusNote] = useState('');
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [regToDelete, setRegToDelete] = useState(null);
+  const [deletingReg, setDeletingReg] = useState(false);
   const [exportingCsv, setExportingCsv] = useState(false);
 
   // Load courses for filter
@@ -120,6 +125,34 @@ export default function AdminRegistrations() {
       setError(err.message || 'Failed to update status.');
     } finally {
       setUpdatingStatus(false);
+    }
+  };
+
+  // Handle Delete Registration
+  const handleOpenDelete = (reg) => {
+    setRegToDelete(reg);
+    setDeleteModalOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!regToDelete) return;
+    try {
+      setDeletingReg(true);
+      setError('');
+      await adminApi.deleteRegistration(regToDelete.id);
+      setDeleteModalOpen(false);
+      if (selectedReg?.id === regToDelete.id) {
+        setDetailModalOpen(false);
+      }
+      setSuccessMsg(`Registration ${regToDelete.registration_number} deleted successfully.`);
+      setRegToDelete(null);
+      await fetchRegistrations();
+    } catch (err) {
+      console.error('Delete registration error:', err);
+      setDeleteModalOpen(false);
+      setError(err.message || 'Failed to delete registration.');
+    } finally {
+      setDeletingReg(false);
     }
   };
 
@@ -290,14 +323,25 @@ export default function AdminRegistrations() {
                       <StatusBadge status={reg.status} size="sm" />
                     </td>
                     <td className="p-4 text-right">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        iconLeading={<Eye size={14} />}
-                        onClick={() => handleOpenDetails(reg)}
-                      >
-                        Review
-                      </Button>
+                      <div className="flex items-center justify-end gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          iconLeading={<Eye size={14} />}
+                          onClick={() => handleOpenDetails(reg)}
+                        >
+                          Review
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          iconLeading={<Trash2 size={14} />}
+                          className="!border-[#D9381E] !text-[#D9381E] hover:!bg-[#FEE2E2]"
+                          onClick={() => handleOpenDelete(reg)}
+                        >
+                          Delete
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -351,33 +395,65 @@ export default function AdminRegistrations() {
         ) : selectedReg && (
           <div className="space-y-6">
             {/* Student & Course Dossier */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-2 border-[#182B5E] bg-[#F7F9FC] p-4 text-xs">
-              <div>
-                <span className="font-bold text-[#5A6B8C] block uppercase">Student Name:</span>
-                <span className="font-black text-sm text-[#182B5E]">{selectedReg.full_name}</span>
-              </div>
-              <div>
-                <span className="font-bold text-[#5A6B8C] block uppercase">Email Address:</span>
-                <span className="font-black text-[#182B5E]">{selectedReg.email}</span>
-                <span className="text-[10px] ml-1 font-bold text-[#116530]">
-                  {selectedReg.email_verified_at ? '(Verified)' : '(Pending Verification)'}
-                </span>
-              </div>
-              <div>
-                <span className="font-bold text-[#5A6B8C] block uppercase">Mobile & WhatsApp:</span>
-                <span className="font-black text-[#182B5E]">{selectedReg.phone_number} {selectedReg.whatsapp_number ? ` / ${selectedReg.whatsapp_number}` : ''}</span>
-              </div>
-              <div>
-                <span className="font-bold text-[#5A6B8C] block uppercase">Home Address:</span>
-                <span className="font-black text-[#182B5E]">{selectedReg.home_address || '—'}</span>
-              </div>
-              <div>
-                <span className="font-bold text-[#5A6B8C] block uppercase">Applied Program:</span>
-                <span className="font-black text-[#182B5E]">{selectedReg.course_name} ({selectedReg.course_duration || 'Flexible'})</span>
-              </div>
-              <div>
-                <span className="font-bold text-[#5A6B8C] block uppercase">Batch & Schedule:</span>
-                <span className="font-black text-[#182B5E]">{selectedReg.batch_name} — {selectedReg.schedule || 'Flexible'}</span>
+            <div className="border-2 border-[#182B5E] bg-[#F7F9FC] p-4 space-y-4 text-xs">
+              <div className="flex flex-col sm:flex-row gap-4 items-start">
+                {selectedReg.photo_url && (
+                  <img
+                    src={getAssetUrl(selectedReg.photo_url)}
+                    alt={selectedReg.full_name}
+                    className="w-24 h-28 object-cover border-2 border-[#182B5E] bg-white shadow-[3px_3px_0px_0px_#182B5E] shrink-0"
+                  />
+                )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1 w-full">
+                  <div>
+                    <span className="font-bold text-[#5A6B8C] block uppercase">Student Name:</span>
+                    <span className="font-black text-sm text-[#182B5E]">{selectedReg.full_name}</span>
+                  </div>
+                  <div>
+                    <span className="font-bold text-[#5A6B8C] block uppercase">Email Address:</span>
+                    <span className="font-black text-[#182B5E]">{selectedReg.email}</span>
+                    <span className="text-[10px] ml-1 font-bold text-[#116530]">
+                      {selectedReg.email_verified_at ? '(Verified)' : '(Pending Verification)'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="font-bold text-[#5A6B8C] block uppercase">Mobile &amp; WhatsApp:</span>
+                    <span className="font-black text-[#182B5E]">{selectedReg.phone_number} {selectedReg.whatsapp_number ? ` / ${selectedReg.whatsapp_number}` : ''}</span>
+                  </div>
+                  <div>
+                    <span className="font-bold text-[#5A6B8C] block uppercase">Home Address:</span>
+                    <span className="font-black text-[#182B5E]">{selectedReg.home_address || '—'}</span>
+                  </div>
+                  <div>
+                    <span className="font-bold text-[#5A6B8C] block uppercase">Applied Program:</span>
+                    <span className="font-black text-[#182B5E]">{selectedReg.course_name} ({selectedReg.course_duration || 'Flexible'})</span>
+                  </div>
+                  <div>
+                    <span className="font-bold text-[#5A6B8C] block uppercase">Batch &amp; Schedule:</span>
+                    <span className="font-black text-[#182B5E]">{selectedReg.batch_name} — {selectedReg.schedule || 'Flexible'}</span>
+                  </div>
+                  <div>
+                    <span className="font-bold text-[#5A6B8C] block uppercase">Course Agreement:</span>
+                    <span className={`font-black ${selectedReg.agreement_accepted ? 'text-[#116530]' : 'text-[#5A6B8C]'}`}>
+                      {selectedReg.agreement_accepted ? 'Accepted & Declared' : 'Not recorded'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="font-bold text-[#5A6B8C] block uppercase">How Did You Find Us?:</span>
+                    <span className="font-black text-[#182B5E]">
+                      {(() => {
+                        if (!selectedReg.discovery_sources) return '—';
+                        try {
+                          const list = JSON.parse(selectedReg.discovery_sources);
+                          const base = Array.isArray(list) ? list.join(', ') : selectedReg.discovery_sources;
+                          return selectedReg.discovery_other ? `${base} (${selectedReg.discovery_other})` : base;
+                        } catch (_) {
+                          return selectedReg.discovery_sources;
+                        }
+                      })()}
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -476,6 +552,46 @@ export default function AdminRegistrations() {
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* Delete Registration Confirmation Modal */}
+      <Modal
+        isOpen={deleteModalOpen}
+        onClose={() => setDeleteModalOpen(false)}
+        title="Delete Registration Entry"
+        size="sm"
+      >
+        <div className="space-y-4">
+          <p className="text-xs sm:text-sm font-semibold text-[#182B5E]">
+            Are you sure you want to delete registration{' '}
+            <strong className="font-mono">{regToDelete?.registration_number}</strong> for{' '}
+            <strong>{regToDelete?.student_name || regToDelete?.full_name}</strong>?
+          </p>
+          <p className="text-xs text-[#5A6B8C] font-semibold">
+            This permanently removes the registration entry and its status history.
+          </p>
+
+          <div className="flex justify-end gap-3 pt-4 border-t-2 border-[#182B5E]">
+            <Button
+              variant="outline"
+              size="sm"
+              type="button"
+              onClick={() => setDeleteModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              type="button"
+              disabled={deletingReg}
+              className="!bg-[#D9381E] !border-[#D9381E]"
+              onClick={handleConfirmDelete}
+            >
+              {deletingReg ? <Spinner size="sm" variant="white" /> : 'Confirm Delete'}
+            </Button>
+          </div>
+        </div>
       </Modal>
     </div>
   );

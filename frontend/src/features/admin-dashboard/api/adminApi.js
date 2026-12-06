@@ -23,6 +23,11 @@ export const adminApi = {
     return res.data;
   },
 
+  async deleteCourse(id) {
+    const res = await apiClient.delete(`/admin/courses/${id}`);
+    return res;
+  },
+
   /* ---------------- Batches ---------------- */
   async getBatches() {
     const res = await apiClient.get('/admin/batches');
@@ -58,6 +63,11 @@ export const adminApi = {
   async updateRegistrationStatus(id, status, note = '') {
     const res = await apiClient.patch(`/admin/registrations/${id}/status`, { status, note });
     return res.data;
+  },
+
+  async deleteRegistration(id) {
+    const res = await apiClient.delete(`/admin/registrations/${id}`);
+    return res;
   },
 
   /* ---------------- Stats & Export ---------------- */

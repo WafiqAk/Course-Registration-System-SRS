@@ -2,9 +2,16 @@ import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
-import { Button, Input, Select, StatusBadge, Spinner } from '../components/ui';
+import { Button, Input, Select, StatusBadge, Spinner, Modal } from '../components/ui';
 import courseApi from '../features/courses/api/courseApi';
 import registrationApi from '../features/registration/api/registrationApi';
+import { processStudentPhoto } from '../utils/imageHelper';
+import {
+  STUDENT_AGREEMENT_INTRO,
+  STUDENT_AGREEMENT_POINTS,
+  STUDENT_DECLARATION_TEXT,
+  DISCOVERY_OPTIONS,
+} from '../core/constants/agreement';
 import {
   User,
   Mail,
@@ -19,6 +26,10 @@ import {
   AlertTriangle,
   Printer,
   Calendar,
+  Camera,
+  Upload,
+  Trash2,
+  FileText,
 } from 'lucide-react';
 
 export default function Register() {
@@ -39,13 +50,19 @@ export default function Register() {
     address: '',
     dob: '',
     gender: 'male',
+    photo: '',
     courseId: initialCourse,
     batchId: initialBatch,
+    agreementAccepted: false,
+    discoverySources: [],
+    discoveryOther: '',
   });
 
   const [clientErrors, setClientErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [photoProcessing, setPhotoProcessing] = useState(false);
+  const [agreementModalOpen, setAgreementModalOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [assignedNumber, setAssignedNumber] = useState('');
   const [copied, setCopied] = useState(false);
@@ -127,8 +144,58 @@ export default function Register() {
       }
     }
 
+    if (!formData.photo) {
+      errors.photo = 'Please upload a passport-size or clear photo of the student.';
+    }
+
+    if (!formData.agreementAccepted) {
+      errors.agreementAccepted = 'You must read and agree to the Student Course Agreement & Declaration.';
+    }
+
+    if (!formData.discoverySources || formData.discoverySources.length === 0) {
+      errors.discoverySources = 'Please select at least one option for how you found us.';
+    } else if (
+      formData.discoverySources.includes('Other (please specify)') &&
+      !formData.discoveryOther.trim()
+    ) {
+      errors.discoveryOther = 'Please specify how you found us.';
+    }
+
     setClientErrors(errors);
     return Object.keys(errors).length === 0;
+  };
+
+  const handlePhotoChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      setPhotoProcessing(true);
+      const dataUrl = await processStudentPhoto(file);
+      setFormData((prev) => ({ ...prev, photo: dataUrl }));
+      setClientErrors((prev) => ({ ...prev, photo: null }));
+    } catch (err) {
+      setClientErrors((prev) => ({ ...prev, photo: err.message || 'Invalid photo file.' }));
+    } finally {
+      setPhotoProcessing(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleDiscoveryToggle = (option) => {
+    setFormData((prev) => {
+      const exists = prev.discoverySources.includes(option);
+      const nextSources = exists
+        ? prev.discoverySources.filter((item) => item !== option)
+        : [...prev.discoverySources, option];
+      return {
+        ...prev,
+        discoverySources: nextSources,
+        discoveryOther: nextSources.includes('Other (please specify)') ? prev.discoveryOther : '',
+      };
+    });
+    if (clientErrors.discoverySources || clientErrors.discoveryOther) {
+      setClientErrors((prev) => ({ ...prev, discoverySources: null, discoveryOther: null }));
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -150,6 +217,12 @@ export default function Register() {
         home_address: formData.address.trim() || null,
         date_of_birth: formData.dob || null,
         gender: formData.gender || null,
+        photo: formData.photo || null,
+        agreement_accepted: formData.agreementAccepted,
+        discovery_sources: formData.discoverySources,
+        discovery_other: formData.discoverySources.includes('Other (please specify)')
+          ? formData.discoveryOther.trim() || null
+          : null,
         batch_id: formData.batchId,
       };
 
@@ -228,8 +301,8 @@ export default function Register() {
             <div className="flex items-center justify-between border-b-2 border-[#182B5E] pb-4">
               <div className="flex items-center gap-3">
                 <img
-                  src="https://llc-edu.com/wp-content/uploads/2025/06/CAMPUS-2-150x150.png"
-                  alt="LLC Logo"
+                  src="/llc-logo.png"
+                  alt="Language Learning Campus Logo"
                   className="w-12 h-12 object-contain border-2 border-[#182B5E] bg-white p-0.5"
                 />
                 <div>
@@ -276,13 +349,22 @@ export default function Register() {
 
             {/* Registration Reference Box & Details Ledger */}
             <div className="border-2 border-[#182B5E] bg-[#F7F9FC] p-4 space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b-2 border-[#182B5E]">
-                <div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-[#5A6B8C] block">
-                    Registration Reference Number
-                  </span>
-                  <div className="font-mono text-2xl sm:text-3xl font-black text-[#182B5E] tracking-tight">
-                    {assignedNumber}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b-2 border-[#182B5E]">
+                <div className="flex items-center gap-4">
+                  {formData.photo && (
+                    <img
+                      src={formData.photo}
+                      alt="Student"
+                      className="w-16 h-20 object-cover border-2 border-[#182B5E] bg-white shrink-0"
+                    />
+                  )}
+                  <div>
+                    <span className="text-[10px] font-black uppercase tracking-wider text-[#5A6B8C] block">
+                      Registration Reference Number
+                    </span>
+                    <div className="font-mono text-2xl sm:text-3xl font-black text-[#182B5E] tracking-tight">
+                      {assignedNumber}
+                    </div>
                   </div>
                 </div>
                 <div className="no-print">
@@ -446,9 +528,9 @@ export default function Register() {
                     options={
                       batches.length > 0
                         ? batches.map((b) => ({
-                            value: b.id,
-                            label: `${b.batch_name} — ${b.schedule || 'Flexible'}`,
-                          }))
+                          value: b.id,
+                          label: `${b.batch_name} — ${b.schedule || 'Flexible'}`,
+                        }))
                         : [{ value: '', label: 'No open batches currently', disabled: true }]
                     }
                     hint="Seats allocated sequentially in order of registration"
@@ -469,7 +551,7 @@ export default function Register() {
                 <Input
                   label="Full Name"
                   required
-                  placeholder="e.g. A. Mohamed Safee"
+                  placeholder="e.g. Mohamed Fairozeamed "
                   value={formData.fullName}
                   error={clientErrors.fullName}
                   onChange={(e) => {
@@ -529,6 +611,70 @@ export default function Register() {
                   ]}
                 />
               </div>
+
+              {/* Student Passport / Simple Photo Upload */}
+              <div className="pt-2">
+                <label className="block text-xs font-black uppercase tracking-wider text-[#182B5E] mb-2">
+                  Student Photo (Passport Size / Simple Photo) <span className="text-[#D9381E]">*</span>
+                </label>
+                <div
+                  className={`border-2 ${
+                    clientErrors.photo ? 'border-[#D9381E] bg-[#FEF2F2]' : 'border-[#182B5E] bg-[#F7F9FC]'
+                  } p-4 flex flex-col sm:flex-row items-start sm:items-center gap-4`}
+                >
+                  <div className="w-24 h-28 border-2 border-[#182B5E] bg-white flex items-center justify-center overflow-hidden shrink-0">
+                    {formData.photo ? (
+                      <img
+                        src={formData.photo}
+                        alt="Student preview"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="text-center px-2 text-[#5A6B8C]">
+                        <Camera size={24} className="mx-auto mb-1" />
+                        <span className="text-[10px] font-bold uppercase block leading-tight">
+                          No Photo
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-2 flex-1">
+                    <p className="text-xs font-bold text-[#182B5E]">
+                      Upload a clear passport-size or simple portrait photo of the student.
+                    </p>
+                    <p className="text-[11px] font-semibold text-[#5A6B8C]">
+                      Accepted formats: JPG, PNG, or WEBP. Automatically resized for your student profile.
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <label className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#182B5E] text-white text-xs font-black uppercase tracking-wider cursor-pointer hover:bg-[#D9381E] transition-colors">
+                        <Upload size={14} />
+                        <span>{photoProcessing ? 'Processing...' : formData.photo ? 'Change Photo' : 'Upload Photo'}</span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={handlePhotoChange}
+                          disabled={photoProcessing}
+                          className="hidden"
+                        />
+                      </label>
+                      {formData.photo && (
+                        <button
+                          type="button"
+                          onClick={() => setFormData((prev) => ({ ...prev, photo: '' }))}
+                          className="inline-flex items-center gap-1 px-3 py-2 border-2 border-[#182B5E] bg-white text-[#D9381E] text-xs font-black uppercase tracking-wider hover:bg-[#FEE2E2] transition-colors"
+                        >
+                          <Trash2 size={14} />
+                          <span>Remove</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                {clientErrors.photo && (
+                  <p className="text-xs font-bold text-[#D9381E] mt-1.5">{clientErrors.photo}</p>
+                )}
+              </div>
             </div>
 
             {/* Step 3: Portal Account Creation */}
@@ -569,6 +715,118 @@ export default function Register() {
               </div>
             </div>
 
+            {/* Step 4: Student Course Agreement & Declaration */}
+            <div className="space-y-4">
+              <div className="pb-2 border-b-2 border-[#182B5E] flex items-center justify-between">
+                <h2 className="text-sm font-black uppercase tracking-wider text-[#182B5E]">
+                  4. Student Course Agreement &amp; Declaration
+                </h2>
+                <span className="text-xs font-bold text-[#D9381E] uppercase">Required</span>
+              </div>
+
+              <div
+                className={`border-2 ${
+                  clientErrors.agreementAccepted ? 'border-[#D9381E] bg-[#FEF2F2]' : 'border-[#182B5E] bg-[#F7F9FC]'
+                } p-4 space-y-2`}
+              >
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.agreementAccepted}
+                    onChange={(e) => {
+                      setFormData({ ...formData, agreementAccepted: e.target.checked });
+                      if (clientErrors.agreementAccepted) {
+                        setClientErrors({ ...clientErrors, agreementAccepted: null });
+                      }
+                    }}
+                    className="mt-0.5 w-4 h-4 accent-[#182B5E] border-2 border-[#182B5E] shrink-0 cursor-pointer"
+                  />
+                  <span className="text-xs sm:text-sm font-semibold text-[#182B5E] leading-relaxed">
+                    I have read, understood, and agree to the{' '}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setAgreementModalOpen(true);
+                      }}
+                      className="text-[#D9381E] font-black underline hover:text-[#182B5E] inline-flex items-center gap-1"
+                    >
+                      <FileText size={13} />
+                      <span>Student Course Agreement &amp; Declaration</span>
+                    </button>
+                    . <span className="text-[#D9381E]">*</span>
+                  </span>
+                </label>
+                <p className="text-[11px] font-semibold text-[#5A6B8C] pl-7">
+                  Click the link above to review all 14 campus terms and the official declaration before submitting.
+                </p>
+              </div>
+              {clientErrors.agreementAccepted && (
+                <p className="text-xs font-bold text-[#D9381E]">{clientErrors.agreementAccepted}</p>
+              )}
+            </div>
+
+            {/* Step 5: How Did You Find Us? */}
+            <div className="space-y-4">
+              <div className="pb-2 border-b-2 border-[#182B5E] flex items-center justify-between">
+                <h2 className="text-sm font-black uppercase tracking-wider text-[#182B5E]">
+                  5. How Did You Find Us? <span className="text-[#D9381E]">*</span>
+                </h2>
+                <span className="text-xs font-bold text-[#D9381E] uppercase">Required</span>
+              </div>
+
+              <div
+                className={`border-2 ${
+                  clientErrors.discoverySources ? 'border-[#D9381E] bg-[#FEF2F2]' : 'border-[#182B5E] bg-[#F7F9FC]'
+                } p-4 space-y-3`}
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {DISCOVERY_OPTIONS.map((option) => {
+                    const checked = formData.discoverySources.includes(option);
+                    return (
+                      <label
+                        key={option}
+                        className={`flex items-center gap-3 p-3 border-2 cursor-pointer transition-colors ${
+                          checked
+                            ? 'border-[#182B5E] bg-white shadow-[3px_3px_0px_0px_#182B5E]'
+                            : 'border-[#182B5E]/30 bg-white hover:border-[#182B5E]'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => handleDiscoveryToggle(option)}
+                          className="w-4 h-4 accent-[#182B5E] shrink-0 cursor-pointer"
+                        />
+                        <span className="text-xs font-bold text-[#182B5E]">{option}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+
+                {formData.discoverySources.includes('Other (please specify)') && (
+                  <div className="pt-1">
+                    <Input
+                      label="Please specify how you found us"
+                      required
+                      placeholder="e.g. Campus banner, newspaper, seminar..."
+                      value={formData.discoveryOther}
+                      error={clientErrors.discoveryOther}
+                      onChange={(e) => {
+                        setFormData({ ...formData, discoveryOther: e.target.value });
+                        if (clientErrors.discoveryOther) {
+                          setClientErrors({ ...clientErrors, discoveryOther: null });
+                        }
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+              {clientErrors.discoverySources && (
+                <p className="text-xs font-bold text-[#D9381E]">{clientErrors.discoverySources}</p>
+              )}
+            </div>
+
             {/* Submit Bar */}
             <div className="pt-4 border-t-2 border-[#182B5E] flex flex-col sm:flex-row items-center justify-between gap-4">
               <p className="text-xs font-bold text-[#5A6B8C]">
@@ -588,6 +846,62 @@ export default function Register() {
           </form>
         )}
       </main>
+
+      {/* Student Course Agreement & Declaration Policy Modal */}
+      <Modal
+        isOpen={agreementModalOpen}
+        onClose={() => setAgreementModalOpen(false)}
+        title="Student Course Agreement"
+        description="Language Learning Campus Pvt Ltd · Official Policy & Declaration"
+        size="lg"
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setAgreementModalOpen(false)}
+            >
+              Close
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                setFormData((prev) => ({ ...prev, agreementAccepted: true }));
+                setClientErrors((prev) => ({ ...prev, agreementAccepted: null }));
+                setAgreementModalOpen(false);
+              }}
+            >
+              I Agree &amp; Accept
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-5 text-xs sm:text-sm leading-relaxed">
+          <p className="font-bold text-[#182B5E] bg-[#F7F9FC] border-l-4 border-[#D9381E] p-3">
+            {STUDENT_AGREEMENT_INTRO}
+          </p>
+
+          <ol className="space-y-2.5 pl-5 list-decimal text-[#182B5E] font-medium">
+            {STUDENT_AGREEMENT_POINTS.map((point, index) => (
+              <li key={index} className="pl-1">
+                {point}
+              </li>
+            ))}
+          </ol>
+
+          <div className="border-2 border-[#182B5E] bg-[#F7F9FC] p-4 space-y-2">
+            <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-[#D9381E]">
+              Declaration
+            </h3>
+            <p className="font-semibold text-[#182B5E]">
+              {STUDENT_DECLARATION_TEXT}
+            </p>
+          </div>
+        </div>
+      </Modal>
 
       <Footer />
     </div>

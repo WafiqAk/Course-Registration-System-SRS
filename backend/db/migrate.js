@@ -17,6 +17,7 @@ async function runMigrations() {
       port: config.db.port,
       user: config.db.user,
       password: config.db.password,
+      ...(config.db.ssl ? { ssl: config.db.ssl } : {}),
       multipleStatements: true,
     });
 
@@ -38,6 +39,7 @@ async function runMigrations() {
     user: config.db.user,
     password: config.db.password,
     database: config.db.database,
+    ...(config.db.ssl ? { ssl: config.db.ssl } : {}),
     multipleStatements: true,
   });
 

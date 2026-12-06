@@ -4,7 +4,7 @@ import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
 import { Button, Input } from '../components/ui';
 import useAuth from '../features/auth/hooks/useAuth';
-import { Mail, Lock, LogIn, ArrowRight, AlertCircle, Shield } from 'lucide-react';
+import { Mail, Lock, LogIn, ArrowRight, AlertCircle } from 'lucide-react';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -35,12 +35,6 @@ export default function Login() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleFillAdmin = () => {
-    setEmail('admin@llc.edu.lk');
-    setPassword('AdminPass2026!');
-    setErrorMessage(null);
   };
 
   return (
@@ -97,15 +91,7 @@ export default function Login() {
               iconLeading={<Lock size={16} />}
             />
 
-            <div className="flex items-center justify-between text-xs pt-1 font-bold text-[#5A6B8C]">
-              <button
-                type="button"
-                onClick={handleFillAdmin}
-                className="text-xs font-black text-[#182B5E] underline flex items-center gap-1 hover:text-[#D9381E]"
-              >
-                <Shield size={13} />
-                <span>Quick-fill Admin Credentials</span>
-              </button>
+            <div className="flex items-center justify-end text-xs pt-1 font-bold text-[#5A6B8C]">
               <Link to="/forgot-password" className="text-[#D9381E] hover:underline">
                 Forgot password?
               </Link>

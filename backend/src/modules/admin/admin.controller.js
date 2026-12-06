@@ -43,6 +43,16 @@ class AdminController {
     }
   }
 
+  async deleteCourse(req, res, next) {
+    try {
+      const clientIp = req.ip || req.connection.remoteAddress;
+      const deleted = await adminService.deleteCourse(req.params.id, req.user.id, clientIp);
+      res.json({ success: true, message: `Course '${deleted.name}' deleted successfully.`, data: deleted });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   /* ---------------- Batches ---------------- */
 
   async getBatches(req, res, next) {
@@ -139,6 +149,24 @@ class AdminController {
     }
   }
 
+  async deleteRegistration(req, res, next) {
+    try {
+      const clientIp = req.ip || req.connection.remoteAddress;
+      const deleted = await adminService.deleteRegistration({
+        registrationId: req.params.id,
+        adminId: req.user.id,
+        clientIp,
+      });
+      res.json({
+        success: true,
+        message: `Registration ${deleted.registration_number} deleted successfully.`,
+        data: deleted,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   /* ---------------- Stats & Export ---------------- */
 
   async getStats(req, res, next) {
@@ -153,6 +181,7 @@ class AdminController {
   async exportRegistrationsCsv(req, res, next) {
     try {
       const clientIp = req.ip || req.connection.remoteAddress;
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
       const csvData = await adminService.exportRegistrationsCsv(
         {
           status: req.query.status,
@@ -162,7 +191,8 @@ class AdminController {
           dateTo: req.query.date_to,
         },
         req.user.id,
-        clientIp
+        clientIp,
+        baseUrl
       );
 
       const dateStr = new Date().toISOString().split('T')[0];

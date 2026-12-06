@@ -14,6 +14,7 @@ router.get('/courses', adminController.getCourses);
 router.post('/courses', adminController.createCourse);
 router.put('/courses/:id', adminController.updateCourse);
 router.patch('/courses/:id/active', adminController.setCourseActive);
+router.delete('/courses/:id', adminController.deleteCourse);
 
 /* ---------------- Batch Routes ---------------- */
 router.get('/batches', adminController.getBatches);
@@ -26,6 +27,7 @@ router.get('/registrations', adminController.getRegistrations);
 router.get('/registrations/export', adminController.exportRegistrationsCsv);
 router.get('/registrations/:id', adminController.getRegistrationDetails);
 router.patch('/registrations/:id/status', adminController.updateRegistrationStatus);
+router.delete('/registrations/:id', adminController.deleteRegistration);
 
 /* ---------------- Stats Route ---------------- */
 router.get('/stats', adminController.getStats);

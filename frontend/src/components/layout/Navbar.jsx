@@ -225,12 +225,12 @@ export default function Navbar() {
         <div className="llc-container llc-nav-inner">
           <Link to="/" className="llc-brand">
             <img
-              src="https://llc-edu.com/wp-content/uploads/2025/06/CAMPUS-2-150x150.png"
-              alt="LLC Logo"
+              src="/llc-logo.png"
+              alt="Language Learning Campus Logo"
               className="llc-brand-mark"
             />
             <span className="llc-brand-text">
-              <span className="llc-brand-name">Language Learning</span>
+              <span className="llc-brand-name">Language Learning Campus</span>
               <span className="llc-brand-sub">Kalmunai · LK</span>
             </span>
           </Link>

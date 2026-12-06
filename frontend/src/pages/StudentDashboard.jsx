@@ -7,6 +7,8 @@ import registrationApi from '../features/registration/api/registrationApi';
 import studentApi from '../features/student-dashboard/api/studentApi';
 import courseApi from '../features/courses/api/courseApi';
 import { useAuth } from '../features/auth/context/AuthContext';
+import { getAssetUrl } from '../core/api/apiClient';
+import { processStudentPhoto } from '../utils/imageHelper';
 import {
   User,
   BookOpen,
@@ -21,6 +23,8 @@ import {
   ChevronRight,
   ExternalLink,
   ShieldAlert,
+  Camera,
+  Upload,
 } from 'lucide-react';
 
 export default function StudentDashboard() {
@@ -54,6 +58,7 @@ export default function StudentDashboard() {
     whatsapp: '',
     address: '',
     gender: 'male',
+    photo: '',
   });
 
   // Load dashboard data
@@ -73,6 +78,7 @@ export default function StudentDashboard() {
         whatsapp: profileData.whatsapp_number || '',
         address: profileData.home_address || '',
         gender: profileData.gender || 'male',
+        photo: '',
       });
     } catch (err) {
       console.error('Failed to load student dashboard:', err);
@@ -172,6 +178,20 @@ export default function StudentDashboard() {
     }
   };
 
+  // Handle Edit Profile Photo
+  const handleEditPhotoChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await processStudentPhoto(file);
+      setEditForm((prev) => ({ ...prev, photo: dataUrl }));
+    } catch (err) {
+      setError(err.message || 'Invalid photo file.');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
   // Handle Edit Profile
   const handleSaveProfile = async (e) => {
     e.preventDefault();
@@ -183,6 +203,7 @@ export default function StudentDashboard() {
         whatsapp_number: editForm.whatsapp,
         home_address: editForm.address,
         gender: editForm.gender,
+        ...(editForm.photo ? { photo: editForm.photo } : {}),
       });
       setEditProfileOpen(false);
       setSuccessMsg('Your profile has been updated successfully.');
@@ -276,9 +297,17 @@ export default function StudentDashboard() {
             <div className="lg:col-span-1 space-y-6">
               <div className="bg-white border-[3px] border-[#182B5E] shadow-[8px_8px_0px_0px_#182B5E] p-6 space-y-5">
                 <div className="flex items-center gap-4 pb-4 border-b-2 border-[#182B5E]">
-                  <div className="w-14 h-14 border-2 border-[#182B5E] bg-[#182B5E] text-white flex items-center justify-center font-black text-xl shadow-[3px_3px_0px_0px_#182B5E]">
-                    {profile?.full_name ? profile.full_name[0].toUpperCase() : 'S'}
-                  </div>
+                  {profile?.photo_url ? (
+                    <img
+                      src={getAssetUrl(profile.photo_url)}
+                      alt={profile?.full_name || 'Student photo'}
+                      className="w-16 h-20 object-cover border-2 border-[#182B5E] bg-white shadow-[3px_3px_0px_0px_#182B5E] shrink-0"
+                    />
+                  ) : (
+                    <div className="w-14 h-14 border-2 border-[#182B5E] bg-[#182B5E] text-white flex items-center justify-center font-black text-xl shadow-[3px_3px_0px_0px_#182B5E] shrink-0">
+                      {profile?.full_name ? profile.full_name[0].toUpperCase() : 'S'}
+                    </div>
+                  )}
                   <div>
                     <h2 className="text-lg font-black text-[#182B5E] leading-tight">
                       {profile?.full_name || 'Enrolled Student'}
@@ -612,6 +641,35 @@ export default function StudentDashboard() {
         size="md"
       >
         <form onSubmit={handleSaveProfile} className="space-y-4">
+          <div className="flex items-center gap-4 p-3 border-2 border-[#182B5E] bg-[#F7F9FC]">
+            <div className="w-16 h-20 border-2 border-[#182B5E] bg-white flex items-center justify-center overflow-hidden shrink-0">
+              {editForm.photo || profile?.photo_url ? (
+                <img
+                  src={editForm.photo || getAssetUrl(profile.photo_url)}
+                  alt="Student preview"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <Camera size={20} className="text-[#5A6B8C]" />
+              )}
+            </div>
+            <div className="space-y-1.5">
+              <span className="text-xs font-black uppercase text-[#182B5E] block">
+                Student Photo
+              </span>
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#182B5E] text-white text-xs font-black uppercase tracking-wider cursor-pointer hover:bg-[#D9381E] transition-colors">
+                <Upload size={13} />
+                <span>{editForm.photo || profile?.photo_url ? 'Change Photo' : 'Upload Photo'}</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleEditPhotoChange}
+                  className="hidden"
+                />
+              </label>
+            </div>
+          </div>
+
           <Input
             label="Full Name"
             required

@@ -17,6 +17,7 @@ async function runSeeds() {
       user: config.db.user,
       password: config.db.password,
       database: config.db.database,
+      ...(config.db.ssl ? { ssl: config.db.ssl } : {}),
     });
 
     // 1. Seed administrator

@@ -10,7 +10,7 @@ class AuthController {
     const cookieOptions = {
       httpOnly: true,
       secure: isProduction, // HTTPS only in production
-      sameSite: isProduction ? 'strict' : 'lax',
+      sameSite: isProduction ? 'none' : 'lax',
       maxAge: 24 * 60 * 60 * 1000, // 1 day
       path: '/',
     };
@@ -46,7 +46,7 @@ class AuthController {
       res.clearCookie(config.jwt.cookieName, {
         httpOnly: true,
         secure: config.isProduction,
-        sameSite: config.isProduction ? 'strict' : 'lax',
+        sameSite: config.isProduction ? 'none' : 'lax',
         path: '/',
       });
 

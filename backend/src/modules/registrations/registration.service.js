@@ -5,6 +5,7 @@ const batchModel = require('../batches/batch.model');
 const authModel = require('../auth/auth.model');
 const emailService = require('../../third-party/email.service');
 const { generateSecureToken, hashToken, getTokenExpiryDate } = require('../../core/utils/tokenHelper');
+const { saveStudentPhoto, deleteStudentPhoto } = require('../../core/utils/photoStorage');
 const { BadRequestError, NotFoundError, ConflictError } = require('../../core/errors/AppError');
 const logger = require('../../core/utils/logger');
 
@@ -23,6 +24,10 @@ class RegistrationService {
       date_of_birth,
       gender,
       home_address,
+      photo,
+      agreement_accepted,
+      discovery_sources,
+      discovery_other,
       batch_id,
     } = data;
 
@@ -49,36 +54,60 @@ class RegistrationService {
     const hashedVerificationToken = hashToken(rawVerificationToken);
     const verificationExpiry = getTokenExpiryDate(24); // 24 hours
 
+    // 3b. Save uploaded student photo to disk if provided
+    let savedPhoto = null;
+    if (photo) {
+      savedPhoto = saveStudentPhoto(photo);
+    }
+
+    const sanitizedDiscoverySources = Array.isArray(discovery_sources)
+      ? discovery_sources.map((item) => String(item).trim()).filter(Boolean)
+      : [];
+
     // 4. Execute atomic transaction
-    const result = await db.withTransaction(async (connection) => {
-      // Create user + student + counter + registration + history
-      const txResult = await registrationModel.createRegistrationTransaction({
-        userData: {
-          email: email.toLowerCase().trim(),
-          passwordHash,
-        },
-        studentData: {
-          fullName: full_name.trim(),
-          phoneNumber: phone_number.trim(),
-          whatsappNumber: whatsapp_number ? whatsapp_number.trim() : null,
-          dateOfBirth: date_of_birth || null,
-          gender: gender || null,
-          homeAddress: home_address ? home_address.trim() : null,
-        },
-        batchId: batch_id,
-        connection,
+    let result;
+    try {
+      result = await db.withTransaction(async (connection) => {
+        // Create user + student + counter + registration + history
+        const txResult = await registrationModel.createRegistrationTransaction({
+          userData: {
+            email: email.toLowerCase().trim(),
+            passwordHash,
+          },
+          studentData: {
+            fullName: full_name.trim(),
+            phoneNumber: phone_number.trim(),
+            whatsappNumber: whatsapp_number ? whatsapp_number.trim() : null,
+            dateOfBirth: date_of_birth || null,
+            gender: gender || null,
+            homeAddress: home_address ? home_address.trim() : null,
+            photoUrl: savedPhoto ? savedPhoto.photoUrl : null,
+          },
+          registrationMeta: {
+            agreementAccepted: Boolean(agreement_accepted),
+            discoverySources: sanitizedDiscoverySources.length > 0 ? JSON.stringify(sanitizedDiscoverySources) : null,
+            discoveryOther: discovery_other ? discovery_other.trim() : null,
+          },
+          batchId: batch_id,
+          connection,
+        });
+
+        // Insert email verification token
+        await authModel.createVerificationToken(
+          txResult.userId,
+          hashedVerificationToken,
+          verificationExpiry,
+          connection
+        );
+
+        return txResult;
       });
-
-      // Insert email verification token
-      await authModel.createVerificationToken(
-        txResult.userId,
-        hashedVerificationToken,
-        verificationExpiry,
-        connection
-      );
-
-      return txResult;
-    });
+    } catch (txErr) {
+      if (savedPhoto) {
+        deleteStudentPhoto(savedPhoto.photoUrl);
+      }
+      throw txErr;
+    }
 
     // 5. Send asynchronous emails (non-blocking)
     try {

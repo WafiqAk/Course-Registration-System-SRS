@@ -15,6 +15,7 @@ class StudentModel {
         s.phone_number,
         s.whatsapp_number,
         s.home_address,
+        s.photo_url,
         s.created_at,
         s.updated_at,
         u.email,
@@ -31,7 +32,7 @@ class StudentModel {
   /**
    * Update student profile
    */
-  async updateProfile(studentId, { fullName, dateOfBirth, gender, phoneNumber, whatsappNumber, homeAddress }) {
+  async updateProfile(studentId, { fullName, dateOfBirth, gender, phoneNumber, whatsappNumber, homeAddress, photoUrl }) {
     const sql = `
       UPDATE students
       SET 
@@ -41,6 +42,7 @@ class StudentModel {
         phone_number = COALESCE(?, phone_number),
         whatsapp_number = COALESCE(?, whatsapp_number),
         home_address = COALESCE(?, home_address),
+        photo_url = COALESCE(?, photo_url),
         updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
     `;
@@ -51,6 +53,7 @@ class StudentModel {
       phoneNumber || null,
       whatsappNumber || null,
       homeAddress || null,
+      photoUrl || null,
       studentId,
     ]);
 
@@ -64,6 +67,7 @@ class StudentModel {
         s.phone_number,
         s.whatsapp_number,
         s.home_address,
+        s.photo_url,
         u.email,
         u.email_verified_at
       FROM students s

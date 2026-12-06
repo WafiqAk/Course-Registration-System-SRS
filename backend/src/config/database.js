@@ -15,6 +15,7 @@ function getPool() {
       connectionLimit: config.db.connectionLimit,
       queueLimit: config.db.queueLimit,
       timezone: config.db.timezone,
+      ...(config.db.ssl ? { ssl: config.db.ssl } : {}),
       enableKeepAlive: true,
       keepAliveInitialDelay: 0,
     });

@@ -24,6 +24,13 @@ const config = {
     waitForConnections: true,
     queueLimit: 0,
     timezone: 'Z',
+    ssl:
+      process.env.DB_SSL === 'true'
+        ? {
+            minVersion: 'TLSv1.2',
+            rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false',
+          }
+        : undefined,
   },
 
   jwt: {
@@ -48,6 +55,7 @@ const config = {
     smtpUser: process.env.SMTP_USER || '',
     smtpPass: process.env.SMTP_PASS || '',
     from: process.env.EMAIL_FROM || 'noreply@llc.edu.lk',
+    logoUrl: process.env.EMAIL_LOGO_URL || '',
   },
 };
 

@@ -747,11 +747,11 @@ export default function Home() {
                   <div className="home-stat-label">Courses</div>
                 </div>
                 <div className="home-stat">
-                  <div className="home-stat-value"><span data-count="35">0</span>+</div>
+                  <div className="home-stat-value"><span data-count="28">0</span>+</div>
                   <div className="home-stat-label">Batches</div>
                 </div>
                 <div className="home-stat">
-                  <div className="home-stat-value"><span data-count="2400">0</span>+</div>
+                  <div className="home-stat-value"><span data-count="350">0</span>+</div>
                   <div className="home-stat-label">Students</div>
                 </div>
                 <div className="home-stat">
@@ -766,20 +766,20 @@ export default function Home() {
           <section className="home-ticker" aria-hidden="true">
             <div className="home-ticker-track">
               <div className="home-ticker-group">
-                <span className="home-ticker-item">Spoken English</span>
-                <span className="home-ticker-item">Arabic</span>
-                <span className="home-ticker-item">Tamil</span>
-                <span className="home-ticker-item">IELTS Prep</span>
-                <span className="home-ticker-item">French</span>
-                <span className="home-ticker-item">Quran &amp; Tajweed</span>
+                <span className="home-ticker-item">IELTS Academic & General</span>
+                <span className="home-ticker-item">PTE</span>
+                <span className="home-ticker-item">Korean Language</span>
+                <span className="home-ticker-item">Speak Japanese</span>
+                <span className="home-ticker-item">Speak German</span>
+                <span className="home-ticker-item">Speak French</span>
               </div>
               <div className="home-ticker-group">
-                <span className="home-ticker-item">Spoken English</span>
-                <span className="home-ticker-item">Arabic</span>
-                <span className="home-ticker-item">Tamil</span>
-                <span className="home-ticker-item">IELTS Prep</span>
-                <span className="home-ticker-item">French</span>
-                <span className="home-ticker-item">Japanese</span>
+                <span className="home-ticker-item">English For Professionals</span>
+                <span className="home-ticker-item">PTE</span>
+                <span className="home-ticker-item">Speak Chinese</span>
+                <span className="home-ticker-item">IELTS</span>
+                <span className="home-ticker-item">Speak Sinhala</span>
+                <span className="home-ticker-item">Trio-Blaster Programme (IT + English + Personality Development)</span>
               </div>
             </div>
           </section>
@@ -802,11 +802,11 @@ export default function Home() {
                     </div>
                     <span className="home-pill-open">3 Open</span>
                   </div>
-                  <h3 className="home-course-name">Spoken English</h3>
+                  <h3 className="home-course-name">IELTS</h3>
                   <div className="home-course-meta">
                     <div className="home-meta-row">
                       <dt>Duration</dt>
-                      <dd>3 Months</dd>
+                      <dd>1.5 Months</dd>
                     </div>
                     <div className="home-meta-row">
                       <dt>Schedule</dt>
@@ -826,11 +826,11 @@ export default function Home() {
                     </div>
                     <span className="home-pill-open">2 Open</span>
                   </div>
-                  <h3 className="home-course-name">Japanese</h3>
+                  <h3 className="home-course-name">PTE</h3>
                   <div className="home-course-meta">
                     <div className="home-meta-row">
                       <dt>Duration</dt>
-                      <dd>6 Months</dd>
+                      <dd>3 Months</dd>
                     </div>
                     <div className="home-meta-row">
                       <dt>Schedule</dt>
@@ -851,7 +851,7 @@ export default function Home() {
                     </div>
                     <span className="home-pill-open">1 Open</span>
                   </div>
-                  <h3 className="home-course-name">IELTS Preparation</h3>
+                  <h3 className="home-course-name">Speak Japanese</h3>
                   <div className="home-course-meta">
                     <div className="home-meta-row">
                       <dt>Duration</dt>
@@ -864,62 +864,6 @@ export default function Home() {
                   </div>
                   <Link to="/courses" className="home-course-link">View Batches</Link>
                 </article>
-              </div>
-            </div>
-          </section>
-
-          {/* ===================== FEATURES BENTO ===================== */}
-          <section className="home-section home-section-bg">
-            <div className="llc-container">
-              <h2 className="home-section-title" data-reveal="">Built for reliability.</h2>
-              <p className="home-section-desc" data-reveal="" style={{ '--d': '100ms' }}>
-                The engineering nobody notices — until it saves them.
-              </p>
-
-              <div className="home-bento">
-                <div className="home-bento-card span-2" data-reveal="" style={{ '--d': '0ms' }}>
-                  <div className="home-bento-icon">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                      <path d="m9 12 2 2 4-4"></path>
-                    </svg>
-                  </div>
-                  <h3>Atomic Registration</h3>
-                  <p>Account, profile, and application are written in one MySQL transaction. If anything fails, nothing is half-created.</p>
-                </div>
-
-                <div className="home-bento-card" data-reveal="" style={{ '--d': '100ms' }}>
-                  <div className="home-bento-icon">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                      <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                    </svg>
-                  </div>
-                  <h3>Bank-grade Security</h3>
-                  <p>Argon2/bcrypt hashing, HTTP-only Secure cookies, and generic auth errors.</p>
-                </div>
-
-                <div className="home-bento-card" data-reveal="" style={{ '--d': '200ms' }}>
-                  <div className="home-bento-icon">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
-                      <line x1="12" y1="18" x2="12.01" y2="18"></line>
-                    </svg>
-                  </div>
-                  <h3>Mobile First</h3>
-                  <p>Designed for a phone in one hand on a slow connection.</p>
-                </div>
-
-                <div className="home-bento-card" data-reveal="" style={{ '--d': '300ms' }}>
-                  <div className="home-bento-icon">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                      <polyline points="22,6 12,13 2,6"></polyline>
-                    </svg>
-                  </div>
-                  <h3>Verified Email</h3>
-                  <p>Single-use verification and reset tokens that expire.</p>
-                </div>
               </div>
             </div>
           </section>

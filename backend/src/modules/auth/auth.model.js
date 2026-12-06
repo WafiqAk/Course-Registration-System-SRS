@@ -107,7 +107,7 @@ class AuthModel {
       FROM email_verification_tokens
       WHERE token_hash = ?
         AND used_at IS NULL
-        AND expires_at > NOW()
+        AND expires_at > UTC_TIMESTAMP()
     `;
     const rows = await database.query(sql, [tokenHash], connection);
     return rows[0] || null;
@@ -146,7 +146,7 @@ class AuthModel {
       FROM password_reset_tokens
       WHERE token_hash = ?
         AND used_at IS NULL
-        AND expires_at > NOW()
+        AND expires_at > UTC_TIMESTAMP()
     `;
     const rows = await database.query(sql, [tokenHash], connection);
     return rows[0] || null;

@@ -11,6 +11,7 @@ import {
   AlertCircle,
   Clock,
   Layers,
+  Trash2,
 } from 'lucide-react';
 
 export default function AdminCourses() {
@@ -23,6 +24,7 @@ export default function AdminCourses() {
   // Modals
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
 
@@ -115,6 +117,30 @@ export default function AdminCourses() {
     } catch (err) {
       console.error('Toggle status error:', err);
       setError(err.message || 'Failed to update status.');
+    }
+  };
+
+  const handleOpenDelete = (course) => {
+    setSelectedCourse(course);
+    setDeleteModalOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!selectedCourse) return;
+    try {
+      setActionLoading(true);
+      setError('');
+      await adminApi.deleteCourse(selectedCourse.id);
+      setDeleteModalOpen(false);
+      setSuccessMsg(`Course '${selectedCourse.name}' deleted successfully.`);
+      setSelectedCourse(null);
+      await loadCourses();
+    } catch (err) {
+      console.error('Delete course error:', err);
+      setDeleteModalOpen(false);
+      setError(err.message || 'Failed to delete course.');
+    } finally {
+      setActionLoading(false);
     }
   };
 
@@ -250,6 +276,15 @@ export default function AdminCourses() {
                           onClick={() => handleToggleActive(c)}
                         >
                           {c.is_active ? 'Deactivate' : 'Activate'}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          iconLeading={<Trash2 size={13} />}
+                          className="!border-[#D9381E] !text-[#D9381E] hover:!bg-[#FEE2E2]"
+                          onClick={() => handleOpenDelete(c)}
+                        >
+                          Delete
                         </Button>
                       </div>
                     </td>
@@ -396,6 +431,44 @@ export default function AdminCourses() {
             </Button>
           </div>
         </form>
+      </Modal>
+
+      {/* Delete Course Confirmation Modal */}
+      <Modal
+        isOpen={deleteModalOpen}
+        onClose={() => setDeleteModalOpen(false)}
+        title="Delete Course"
+        size="sm"
+      >
+        <div className="space-y-4">
+          <p className="text-xs sm:text-sm font-semibold text-[#182B5E]">
+            Are you sure you want to delete <strong>{selectedCourse?.name}</strong>?
+          </p>
+          <p className="text-xs text-[#5A6B8C] font-semibold">
+            Any empty batches under this course will also be removed. Courses with existing student registrations cannot be deleted.
+          </p>
+
+          <div className="flex justify-end gap-3 pt-4 border-t-2 border-[#182B5E]">
+            <Button
+              variant="outline"
+              size="sm"
+              type="button"
+              onClick={() => setDeleteModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              type="button"
+              disabled={actionLoading}
+              className="!bg-[#D9381E] !border-[#D9381E]"
+              onClick={handleConfirmDelete}
+            >
+              {actionLoading ? <Spinner size="sm" variant="white" /> : 'Confirm Delete'}
+            </Button>
+          </div>
+        </div>
       </Modal>
     </div>
   );

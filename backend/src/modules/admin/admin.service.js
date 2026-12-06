@@ -1,6 +1,7 @@
 const courseModel = require('../courses/course.model');
 const batchModel = require('../batches/batch.model');
 const registrationModel = require('../registrations/registration.model');
+const emailService = require('../../third-party/email.service');
 const { generateCsv } = require('../../core/utils/csvHelper');
 const { BadRequestError, NotFoundError, ConflictError } = require('../../core/errors/AppError');
 const db = require('../../config/database');
@@ -93,6 +94,21 @@ class AdminService {
     });
 
     return updated;
+  }
+
+  async deleteCourse(courseId, adminId, clientIp) {
+    const deleted = await courseModel.deleteById(courseId);
+
+    await this.logAudit({
+      adminId,
+      action: 'COURSE_DELETE',
+      entityType: 'courses',
+      entityId: courseId,
+      details: { name: deleted.name },
+      clientIp,
+    });
+
+    return deleted;
   }
 
   /* ------------------- BATCH MANAGEMENT ------------------- */
@@ -204,11 +220,42 @@ class AdminService {
       throw new BadRequestError(`Invalid status '${newStatus}'. Allowed: ${validStatuses.join(', ')}`);
     }
 
-    return await registrationModel.updateAdminRegistrationStatus({
+    const result = await registrationModel.updateAdminRegistrationStatus({
       registrationId,
       newStatus,
       adminId,
       note,
+      clientIp,
+    });
+
+    if (!result.unchanged && newStatus === 'CONFIRMED') {
+      registrationModel
+        .findAdminRegistrationById(registrationId)
+        .then((details) => {
+          if (details && details.email) {
+            return emailService.sendSeatConfirmedEmail({
+              toEmail: details.email,
+              fullName: details.full_name,
+              registrationNumber: details.registration_number,
+              courseName: details.course_name,
+              batchName: details.batch_name,
+              schedule: details.schedule,
+              note,
+            });
+          }
+        })
+        .catch((err) => {
+          console.error('Failed to send seat confirmation email:', err);
+        });
+    }
+
+    return result;
+  }
+
+  async deleteRegistration({ registrationId, adminId, clientIp }) {
+    return await registrationModel.deleteAdminRegistration({
+      registrationId,
+      adminId,
       clientIp,
     });
   }
@@ -219,8 +266,34 @@ class AdminService {
     return await registrationModel.getRegistrationStats();
   }
 
-  async exportRegistrationsCsv(filterParams, adminId, clientIp) {
+  async exportRegistrationsCsv(filterParams, adminId, clientIp, baseUrl = '') {
     const rows = await registrationModel.getRegistrationsForExport(filterParams);
+
+    const formattedRows = rows.map((row) => {
+      let discoveryDisplay = '';
+      if (row.discovery_sources) {
+        try {
+          const parsed = JSON.parse(row.discovery_sources);
+          discoveryDisplay = Array.isArray(parsed) ? parsed.join(', ') : String(row.discovery_sources);
+        } catch (_) {
+          discoveryDisplay = String(row.discovery_sources);
+        }
+        if (row.discovery_other) {
+          discoveryDisplay = `${discoveryDisplay} (${row.discovery_other})`;
+        }
+      }
+
+      const photoLink = row.photo_url
+        ? (row.photo_url.startsWith('http') ? row.photo_url : `${baseUrl}${row.photo_url}`)
+        : '';
+
+      return {
+        ...row,
+        photo_link: photoLink,
+        agreement_status: row.agreement_accepted ? 'Accepted' : 'Not recorded',
+        discovery_display: discoveryDisplay,
+      };
+    });
 
     const columns = [
       { key: 'registration_number', label: 'Registration Number' },
@@ -233,9 +306,12 @@ class AdminService {
       { key: 'status', label: 'Status' },
       { key: 'registration_date', label: 'Registration Date' },
       { key: 'home_address', label: 'Home Address' },
+      { key: 'photo_link', label: 'Student Photo' },
+      { key: 'agreement_status', label: 'Course Agreement' },
+      { key: 'discovery_display', label: 'How Did You Find Us' },
     ];
 
-    const csvContent = generateCsv(rows, columns);
+    const csvContent = generateCsv(formattedRows, columns);
 
     // Audit log for data export
     await this.logAudit({

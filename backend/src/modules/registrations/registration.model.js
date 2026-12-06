@@ -25,7 +25,7 @@ async function getNextRegistrationNumber(year, connection) {
  * Executes public combined user + student + registration transaction.
  * Runs atomically within connection.
  */
-async function createRegistrationTransaction({ userData, studentData, batchId, connection }) {
+async function createRegistrationTransaction({ userData, studentData, registrationMeta = {}, batchId, connection }) {
   // 1. Insert into users table (relies on UNIQUE KEY uq_users_email to prevent race conditions without gap locks)
   const userId = crypto.randomUUID();
   try {
@@ -44,8 +44,8 @@ async function createRegistrationTransaction({ userData, studentData, batchId, c
   // 3. Insert into students table
   const studentId = crypto.randomUUID();
   await connection.query(
-    `INSERT INTO students (id, auth_user_id, full_name, date_of_birth, gender, phone_number, whatsapp_number, home_address)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO students (id, auth_user_id, full_name, date_of_birth, gender, phone_number, whatsapp_number, home_address, photo_url)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       studentId,
       userId,
@@ -55,6 +55,7 @@ async function createRegistrationTransaction({ userData, studentData, batchId, c
       studentData.phoneNumber,
       studentData.whatsappNumber || null,
       studentData.homeAddress || null,
+      studentData.photoUrl || null,
     ]
   );
 
@@ -63,10 +64,20 @@ async function createRegistrationTransaction({ userData, studentData, batchId, c
 
   // 5. Insert into registrations table
   const registrationId = crypto.randomUUID();
+  const agreementAccepted = Boolean(registrationMeta.agreementAccepted);
   await connection.query(
-    `INSERT INTO registrations (id, registration_number, student_id, batch_id, status)
-     VALUES (?, ?, ?, ?, 'PENDING')`,
-    [registrationId, registrationNumber, studentId, batchId]
+    `INSERT INTO registrations (id, registration_number, student_id, batch_id, status, agreement_accepted, agreement_accepted_at, discovery_sources, discovery_other)
+     VALUES (?, ?, ?, ?, 'PENDING', ?, ?, ?, ?)`,
+    [
+      registrationId,
+      registrationNumber,
+      studentId,
+      batchId,
+      agreementAccepted,
+      agreementAccepted ? new Date() : null,
+      registrationMeta.discoverySources || null,
+      registrationMeta.discoveryOther || null,
+    ]
   );
 
   // 6. Record initial status history
@@ -319,6 +330,7 @@ async function findAdminRegistrations({
       s.full_name AS student_name,
       s.phone_number,
       s.whatsapp_number,
+      s.photo_url,
       u.email AS student_email,
       b.id AS batch_id,
       b.batch_name,
@@ -359,6 +371,10 @@ async function findAdminRegistrationById(registrationId) {
       r.registration_number,
       r.registration_date,
       r.status,
+      r.agreement_accepted,
+      r.agreement_accepted_at,
+      r.discovery_sources,
+      r.discovery_other,
       r.created_at,
       r.updated_at,
       s.id AS student_id,
@@ -368,6 +384,7 @@ async function findAdminRegistrationById(registrationId) {
       s.phone_number,
       s.whatsapp_number,
       s.home_address,
+      s.photo_url,
       u.id AS user_id,
       u.email,
       u.email_verified_at,
@@ -577,7 +594,11 @@ async function getRegistrationsForExport({ status, courseId, batchId, dateFrom, 
       b.batch_name,
       r.status,
       DATE_FORMAT(r.registration_date, '%Y-%m-%d %H:%i') AS registration_date,
-      s.home_address
+      s.home_address,
+      s.photo_url,
+      r.agreement_accepted,
+      r.discovery_sources,
+      r.discovery_other
     FROM registrations r
     JOIN students s ON r.student_id = s.id
     JOIN users u ON s.auth_user_id = u.id
@@ -588,6 +609,47 @@ async function getRegistrationsForExport({ status, courseId, batchId, dateFrom, 
   `;
 
   return await db.query(sql, params);
+}
+
+/**
+ * Admin: Delete a registration entry and record audit log
+ */
+async function deleteAdminRegistration({ registrationId, adminId, clientIp }) {
+  return await db.withTransaction(async (conn) => {
+    const [rows] = await conn.query(
+      `SELECT r.id, r.registration_number, r.status, s.full_name
+       FROM registrations r
+       JOIN students s ON r.student_id = s.id
+       WHERE r.id = ? FOR UPDATE`,
+      [registrationId]
+    );
+
+    if (!rows || rows.length === 0) {
+      throw new NotFoundError('Registration not found.');
+    }
+
+    const target = rows[0];
+    await conn.query('DELETE FROM registrations WHERE id = ?', [registrationId]);
+
+    const auditId = crypto.randomUUID();
+    await conn.query(
+      `INSERT INTO audit_logs (id, user_id, action, entity_type, entity_id, details, ip_address)
+       VALUES (?, ?, 'REGISTRATION_DELETE', 'registrations', ?, ?, ?)`,
+      [
+        auditId,
+        adminId || null,
+        registrationId,
+        JSON.stringify({
+          registration_number: target.registration_number,
+          student_name: target.full_name,
+          status: target.status,
+        }),
+        clientIp || null,
+      ]
+    );
+
+    return target;
+  });
 }
 
 module.exports = {
@@ -602,4 +664,5 @@ module.exports = {
   updateAdminRegistrationStatus,
   getRegistrationStats,
   getRegistrationsForExport,
+  deleteAdminRegistration,
 };

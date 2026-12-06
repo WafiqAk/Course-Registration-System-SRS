@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const database = require('../../config/database');
+const { ConflictError, NotFoundError } = require('../../core/errors/AppError');
 
 class CourseModel {
   /**
@@ -118,6 +119,36 @@ class CourseModel {
     const sql = 'UPDATE courses SET is_active = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?';
     await database.query(sql, [isActive, id], connection);
     return this.findById(id, connection);
+  }
+
+  /**
+   * Delete course (and its empty batches) if it has no student registrations
+   */
+  async deleteById(id) {
+    return database.withTransaction(async (conn) => {
+      const [courses] = await conn.query('SELECT id, name FROM courses WHERE id = ? FOR UPDATE', [id]);
+      if (!courses || courses.length === 0) {
+        throw new NotFoundError('Course not found.');
+      }
+
+      const [regCounts] = await conn.query(
+        `SELECT COUNT(r.id) AS total
+         FROM registrations r
+         JOIN batches b ON r.batch_id = b.id
+         WHERE b.course_id = ?`,
+        [id]
+      );
+
+      if ((regCounts[0]?.total || 0) > 0) {
+        throw new ConflictError(
+          'Cannot delete a course that has student registrations. Deactivate the course or delete its registrations first.'
+        );
+      }
+
+      await conn.query('DELETE FROM batches WHERE course_id = ?', [id]);
+      await conn.query('DELETE FROM courses WHERE id = ?', [id]);
+      return courses[0];
+    });
   }
 }
 
