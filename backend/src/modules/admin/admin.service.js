@@ -229,24 +229,22 @@ class AdminService {
     });
 
     if (!result.unchanged && newStatus === 'CONFIRMED') {
-      registrationModel
-        .findAdminRegistrationById(registrationId)
-        .then((details) => {
-          if (details && details.email) {
-            return emailService.sendSeatConfirmedEmail({
-              toEmail: details.email,
-              fullName: details.full_name,
-              registrationNumber: details.registration_number,
-              courseName: details.course_name,
-              batchName: details.batch_name,
-              schedule: details.schedule,
-              note,
-            });
-          }
-        })
-        .catch((err) => {
-          console.error('Failed to send seat confirmation email:', err);
-        });
+      try {
+        const details = await registrationModel.findAdminRegistrationById(registrationId);
+        if (details && details.email) {
+          await emailService.sendSeatConfirmedEmail({
+            toEmail: details.email,
+            fullName: details.full_name,
+            registrationNumber: details.registration_number,
+            courseName: details.course_name,
+            batchName: details.batch_name,
+            schedule: details.schedule,
+            note,
+          });
+        }
+      } catch (err) {
+        console.error('Failed to send seat confirmation email:', err);
+      }
     }
 
     return result;

@@ -109,19 +109,21 @@ class RegistrationService {
       throw txErr;
     }
 
-    // 5. Send asynchronous emails (non-blocking)
+    // 5. Dispatch emails (awaited so serverless runtimes like Vercel do not freeze before SMTP completes)
     try {
-      emailService.sendVerificationEmail(email, rawVerificationToken, full_name).catch((err) => {
-        logger.error('Failed to dispatch verification email:', err);
-      });
-
-      emailService.sendRegistrationConfirmation(
-        email,
-        result.registrationNumber,
-        batch.course_name,
-        batch.batch_name
-      ).catch((err) => {
-        logger.error('Failed to dispatch registration confirmation email:', err);
+      const emailResults = await Promise.allSettled([
+        emailService.sendVerificationEmail(email, rawVerificationToken, full_name),
+        emailService.sendRegistrationConfirmation(
+          email,
+          result.registrationNumber,
+          batch.course_name,
+          batch.batch_name
+        ),
+      ]);
+      emailResults.forEach((res, idx) => {
+        if (res.status === 'rejected') {
+          logger.error(`Failed to dispatch registration email #${idx + 1}:`, res.reason);
+        }
       });
     } catch (emailErr) {
       logger.warn('Non-fatal email dispatch failure:', emailErr);
