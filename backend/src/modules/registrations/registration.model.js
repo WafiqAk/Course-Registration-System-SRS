@@ -10,9 +10,9 @@ const { ConflictError, NotFoundError, BadRequestError } = require('../../core/er
 async function getNextRegistrationNumber(year, connection) {
   const currentYear = year || new Date().getFullYear();
   await connection.query(
-    `INSERT INTO registration_counters (year, last_value)
+    `INSERT INTO registration_counters (\`year\`, \`last_value\`)
      VALUES (?, LAST_INSERT_ID(1))
-     ON DUPLICATE KEY UPDATE last_value = LAST_INSERT_ID(last_value + 1)`,
+     ON DUPLICATE KEY UPDATE \`last_value\` = LAST_INSERT_ID(\`last_value\` + 1)`,
     [currentYear]
   );
 
