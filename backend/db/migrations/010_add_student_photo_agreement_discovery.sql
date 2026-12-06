@@ -3,7 +3,7 @@ ALTER TABLE students
   ADD COLUMN photo_url VARCHAR(255) NULL AFTER home_address;
 
 ALTER TABLE registrations
-  ADD COLUMN agreement_accepted BOOLEAN NOT NULL DEFAULT FALSE AFTER status,
-  ADD COLUMN agreement_accepted_at DATETIME NULL AFTER agreement_accepted,
-  ADD COLUMN discovery_sources TEXT NULL AFTER agreement_accepted_at,
-  ADD COLUMN discovery_other VARCHAR(255) NULL AFTER discovery_sources;
+  ADD COLUMN agreement_accepted BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD COLUMN agreement_accepted_at DATETIME NULL,
+  ADD COLUMN discovery_sources TEXT NULL,
+  ADD COLUMN discovery_other VARCHAR(255) NULL;
