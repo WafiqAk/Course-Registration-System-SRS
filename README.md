@@ -1,4 +1,4 @@
-# LLC Student Registration System
+# LLC Course Registration System
 
 Online course/batch registration for Language Learning Campus (LLC), Kalmunai, Sri Lanka.
 
