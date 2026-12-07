@@ -65,6 +65,11 @@ export const adminApi = {
     return res.data;
   },
 
+  async sendConfirmationEmail(id, note = '') {
+    const res = await apiClient.post(`/admin/registrations/${id}/send-confirmation-email`, { note });
+    return res;
+  },
+
   async deleteRegistration(id) {
     const res = await apiClient.delete(`/admin/registrations/${id}`);
     return res;

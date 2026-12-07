@@ -17,6 +17,7 @@ import {
   RotateCcw,
   ShieldCheck,
   Trash2,
+  Mail,
 } from 'lucide-react';
 
 export default function AdminRegistrations() {
@@ -45,6 +46,8 @@ export default function AdminRegistrations() {
   const [newStatus, setNewStatus] = useState('PENDING');
   const [statusNote, setStatusNote] = useState('');
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [sendingEmail, setSendingEmail] = useState(false);
+  const [modalNotice, setModalNotice] = useState(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [regToDelete, setRegToDelete] = useState(null);
   const [deletingReg, setDeletingReg] = useState(false);
@@ -97,6 +100,7 @@ export default function AdminRegistrations() {
   const handleOpenDetails = async (reg) => {
     try {
       setDetailLoading(true);
+      setModalNotice(null);
       setDetailModalOpen(true);
       const fullDetails = await adminApi.getRegistrationDetails(reg.id);
       setSelectedReg(fullDetails);
@@ -125,6 +129,28 @@ export default function AdminRegistrations() {
       setError(err.message || 'Failed to update status.');
     } finally {
       setUpdatingStatus(false);
+    }
+  };
+
+  // Handle Manual Send Confirmation Email
+  const handleSendConfirmationEmail = async () => {
+    if (!selectedReg) return;
+    try {
+      setSendingEmail(true);
+      setModalNotice(null);
+      const res = await adminApi.sendConfirmationEmail(selectedReg.id, statusNote);
+      setModalNotice({
+        type: 'success',
+        text: res.message || `Confirmation email sent to ${selectedReg.email}.`,
+      });
+    } catch (err) {
+      console.error('Failed to send confirmation email:', err);
+      setModalNotice({
+        type: 'error',
+        text: err.message || 'Failed to send confirmation email.',
+      });
+    } finally {
+      setSendingEmail(false);
     }
   };
 
@@ -492,12 +518,34 @@ export default function AdminRegistrations() {
                 />
               </div>
 
-              <div className="flex justify-end pt-2">
+              {modalNotice && (
+                <div
+                  className={`p-3 border-2 text-xs font-bold ${
+                    modalNotice.type === 'success'
+                      ? 'border-[#116530] bg-[#DCFCE7] text-[#116530]'
+                      : 'border-[#D9381E] bg-[#FEE2E2] text-[#D9381E]'
+                  }`}
+                >
+                  {modalNotice.text}
+                </div>
+              )}
+
+              <div className="flex flex-wrap justify-end gap-3 pt-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  type="button"
+                  disabled={sendingEmail || updatingStatus}
+                  iconLeading={sendingEmail ? <Spinner size="sm" variant="navy" /> : <Mail size={14} />}
+                  onClick={handleSendConfirmationEmail}
+                >
+                  {sendingEmail ? 'Sending...' : 'Send Confirmation Mail'}
+                </Button>
                 <Button
                   variant="primary"
                   size="sm"
                   type="submit"
-                  disabled={updatingStatus}
+                  disabled={updatingStatus || sendingEmail}
                 >
                   {updatingStatus ? <Spinner size="sm" variant="white" /> : 'Commit Status Update'}
                 </Button>
