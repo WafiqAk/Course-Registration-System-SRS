@@ -27,6 +27,7 @@ router.get('/registrations', adminController.getRegistrations);
 router.get('/registrations/export', adminController.exportRegistrationsCsv);
 router.get('/registrations/:id', adminController.getRegistrationDetails);
 router.patch('/registrations/:id/status', adminController.updateRegistrationStatus);
+router.post('/registrations/:id/send-confirmation-email', adminController.sendRegistrationConfirmationEmail);
 router.delete('/registrations/:id', adminController.deleteRegistration);
 
 /* ---------------- Stats Route ---------------- */

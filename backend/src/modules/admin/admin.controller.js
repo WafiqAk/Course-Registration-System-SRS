@@ -167,6 +167,26 @@ class AdminController {
     }
   }
 
+  async sendRegistrationConfirmationEmail(req, res, next) {
+    try {
+      const clientIp = req.ip || req.connection.remoteAddress;
+      const note = req.body?.note || '';
+      const result = await adminService.sendRegistrationConfirmationEmail({
+        registrationId: req.params.id,
+        adminId: req.user.id,
+        note,
+        clientIp,
+      });
+      res.json({
+        success: true,
+        message: `Confirmation email sent to ${result.email}.`,
+        data: result,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   /* ---------------- Stats & Export ---------------- */
 
   async getStats(req, res, next) {

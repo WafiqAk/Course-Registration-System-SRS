@@ -258,6 +258,44 @@ class AdminService {
     });
   }
 
+  async sendRegistrationConfirmationEmail({ registrationId, adminId, note, clientIp }) {
+    const details = await registrationModel.findAdminRegistrationById(registrationId);
+    if (!details) {
+      throw new NotFoundError('Registration not found.');
+    }
+    if (!details.email) {
+      throw new BadRequestError('Student email address is missing.');
+    }
+
+    await emailService.sendSeatConfirmedEmail({
+      toEmail: details.email,
+      fullName: details.full_name,
+      registrationNumber: details.registration_number,
+      courseName: details.course_name,
+      batchName: details.batch_name,
+      schedule: details.schedule,
+      note,
+    });
+
+    await this.logAudit({
+      adminId,
+      action: 'REGISTRATION_CONFIRMATION_EMAIL_SENT',
+      entityType: 'registrations',
+      entityId: registrationId,
+      details: {
+        registration_number: details.registration_number,
+        email: details.email,
+        note: note || null,
+      },
+      clientIp,
+    });
+
+    return {
+      registration_number: details.registration_number,
+      email: details.email,
+    };
+  }
+
   /* ------------------- STATS & CSV EXPORT ------------------- */
 
   async getStats() {
