@@ -267,7 +267,7 @@ class AdminService {
       throw new BadRequestError('Student email address is missing.');
     }
 
-    await emailService.sendSeatConfirmedEmail({
+    const emailResult = await emailService.sendSeatConfirmedEmail({
       toEmail: details.email,
       fullName: details.full_name,
       registrationNumber: details.registration_number,
@@ -276,6 +276,10 @@ class AdminService {
       schedule: details.schedule,
       note,
     });
+
+    if (emailResult?.simulated && process.env.NODE_ENV === 'production') {
+      throw new BadRequestError('SMTP email service is not configured on the server. Unable to send confirmation email.');
+    }
 
     await this.logAudit({
       adminId,
@@ -286,6 +290,8 @@ class AdminService {
         registration_number: details.registration_number,
         email: details.email,
         note: note || null,
+        messageId: emailResult?.messageId || null,
+        simulated: Boolean(emailResult?.simulated),
       },
       clientIp,
     });
@@ -293,6 +299,8 @@ class AdminService {
     return {
       registration_number: details.registration_number,
       email: details.email,
+      messageId: emailResult?.messageId || null,
+      simulated: Boolean(emailResult?.simulated),
     };
   }
 

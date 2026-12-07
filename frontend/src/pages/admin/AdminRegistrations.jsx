@@ -139,9 +139,10 @@ export default function AdminRegistrations() {
       setSendingEmail(true);
       setModalNotice(null);
       const res = await adminApi.sendConfirmationEmail(selectedReg.id, statusNote);
+      const sentTime = new Date().toLocaleTimeString();
       setModalNotice({
         type: 'success',
-        text: res.message || `Confirmation email sent to ${selectedReg.email}.`,
+        text: `${res.message || `Confirmation email sent to ${selectedReg.email}.`} (${sentTime})`,
       });
     } catch (err) {
       console.error('Failed to send confirmation email:', err);
