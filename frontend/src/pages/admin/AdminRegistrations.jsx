@@ -18,7 +18,22 @@ import {
   ShieldCheck,
   Trash2,
   Mail,
+  MessageCircle,
 } from 'lucide-react';
+
+function normalizeWhatsAppDigits(raw) {
+  if (!raw) return '';
+  let digits = String(raw).replace(/[^\d]/g, '');
+  if (digits.startsWith('00')) {
+    digits = digits.slice(2);
+  }
+  if (digits.length === 10 && digits.startsWith('0')) {
+    digits = `94${digits.slice(1)}`;
+  } else if (digits.length === 9) {
+    digits = `94${digits}`;
+  }
+  return digits;
+}
 
 export default function AdminRegistrations() {
   const [registrations, setRegistrations] = useState([]);
@@ -153,6 +168,50 @@ export default function AdminRegistrations() {
     } finally {
       setSendingEmail(false);
     }
+  };
+
+  // Handle Manual Send WhatsApp Confirmation
+  const handleSendWhatsApp = () => {
+    if (!selectedReg) return;
+    const rawNumber = selectedReg.whatsapp_number || selectedReg.phone_number;
+    const digits = normalizeWhatsAppDigits(rawNumber);
+
+    if (!digits || digits.length < 8) {
+      setModalNotice({
+        type: 'error',
+        text: 'A valid WhatsApp or phone number is missing for this student.',
+      });
+      return;
+    }
+
+    const lines = [
+      `Hello ${selectedReg.full_name},`,
+      '',
+      'Great news! Your seat at *Language Learning Campus* has been *CONFIRMED*.',
+      '',
+      `*Registration No:* ${selectedReg.registration_number}`,
+      `*Course:* ${selectedReg.course_name}`,
+      `*Batch:* ${selectedReg.batch_name}`,
+      `*Schedule:* ${selectedReg.schedule || 'Flexible'}`,
+      '*Status:* CONFIRMED',
+    ];
+
+    if (statusNote && statusNote.trim()) {
+      lines.push(`*Campus Note:* ${statusNote.trim()}`);
+    }
+
+    lines.push(
+      '',
+      'Please bring your registration number when visiting the campus reception.',
+      '— Language Learning Campus, Kalmunai'
+    );
+
+    const waUrl = `https://wa.me/${digits}?text=${encodeURIComponent(lines.join('\n'))}`;
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+    setModalNotice({
+      type: 'success',
+      text: `Opened WhatsApp confirmation message for +${digits}.`,
+    });
   };
 
   // Handle Delete Registration
@@ -532,6 +591,16 @@ export default function AdminRegistrations() {
               )}
 
               <div className="flex flex-wrap justify-end gap-3 pt-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  type="button"
+                  disabled={sendingEmail || updatingStatus}
+                  iconLeading={<MessageCircle size={14} />}
+                  onClick={handleSendWhatsApp}
+                >
+                  Send WhatsApp
+                </Button>
                 <Button
                   variant="secondary"
                   size="sm"
