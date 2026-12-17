@@ -47,7 +47,17 @@ class BatchModel {
       FROM batches b
       JOIN courses c ON b.course_id = c.id
       LEFT JOIN registrations r ON r.batch_id = b.id
-      GROUP BY b.id
+      GROUP BY
+        b.id,
+        b.course_id,
+        b.batch_name,
+        b.start_date,
+        b.schedule,
+        b.is_registration_open,
+        b.created_at,
+        b.updated_at,
+        c.name,
+        c.is_active
       ORDER BY b.start_date DESC
     `;
     return database.query(sql, [], connection);
